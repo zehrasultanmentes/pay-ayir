@@ -1,0 +1,252 @@
+﻿<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f2">
+<title>Birik • Kişisel bütçe</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:light;--ink:#172920;--muted:#536459;--paper:#f6f7f2;--line:#e2e7dd;--green:#174535;--lime:#d8f799;--white:#fff;--danger:#a32b32}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);font:15px/1.5 system-ui,sans-serif;color:var(--ink)}button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #55882d;outline-offset:2px}button:disabled{opacity:.55;cursor:default}main,header,nav>div{max-width:860px;margin:auto}header{display:flex;justify-content:space-between;align-items:center;padding:20px 22px 8px}.brand{font-size:26px;font-weight:850;letter-spacing:-1.5px}.brand i{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:12px;background:var(--green);color:var(--lime);font-style:normal;font-size:19px;margin-right:8px}.period{font-size:13px;color:var(--muted);background:#e9eee4;border-radius:25px;padding:7px 12px}main{padding:10px 22px 110px}h1,h2,h3,p{margin:0}h1{font-size:clamp(29px,6vw,39px);letter-spacing:-1.5px;line-height:1.15}h2{font-size:20px;letter-spacing:-.4px}h3{font-size:16px}.intro{margin:9px 0 22px;color:var(--muted)}.hero{background:var(--green);color:white;border-radius:25px;padding:24px;position:relative;overflow:hidden}.hero::after{content:"";position:absolute;top:-60px;right:-55px;width:235px;height:235px;border:30px solid #ffffff0d;border-radius:50%;pointer-events:none}.hero small,.hero .sub{color:#dce9df}.hero strong{display:block;font-size:clamp(31px,8vw,48px);letter-spacing:-1.5px;line-height:1.25;color:var(--lime);margin:5px 0 14px}.summary,.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.summary>div{border-top:1px solid #ffffff35;padding-top:10px}.summary b{display:block;overflow-wrap:anywhere}.card{background:white;border:1px solid var(--line);border-radius:19px;padding:16px;margin-top:13px;min-width:0}.section{margin-top:25px}.head,.row{display:flex;justify-content:space-between;align-items:center;gap:12px}.row{padding:10px 0;border-bottom:1px solid var(--line)}.row:last-child{border-bottom:0}.row>div{min-width:0;overflow-wrap:anywhere}.amount{font-weight:720;text-align:right;overflow-wrap:anywhere}.muted,small{color:var(--muted)}.btn{border:0;border-radius:12px;background:var(--green);color:white;font-weight:700;min-height:42px;padding:8px 13px}.btn.alt{background:#edf2e7;color:var(--green)}.btn.del{background:#faeded;color:var(--danger)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.track{height:8px;border-radius:12px;background:#e9eee5;overflow:hidden;margin:8px 0}.track span{display:block;height:100%;background:#619638;border-radius:12px}.track.over span{background:#bd555b}.hint{background:#eaf4df;border-radius:14px;padding:12px 14px;margin-top:12px}.negative{color:var(--danger)}nav{position:fixed;z-index:1;bottom:0;left:0;right:0;background:#fffffff5;border-top:1px solid var(--line);padding:6px 8px max(7px,env(safe-area-inset-bottom))}nav>div{display:flex}nav button{flex:1;border:none;background:none;color:var(--muted);font-weight:650;font-size:11px;padding:4px 1px;min-height:49px;border-radius:11px}nav button[aria-current]{background:#eaf3e1;color:var(--green)}nav span{display:block;font-size:19px;line-height:1.2}dialog{width:min(470px,calc(100% - 24px));max-height:90dvh;border:1px solid var(--line);border-radius:20px;color:var(--ink);padding:20px}dialog::backdrop{background:#17292080}form label{display:grid;gap:4px;font-weight:650;margin-top:10px}input,select{width:100%;padding:9px;border:1px solid #aebcb1;border-radius:9px;background:#fff;color:var(--ink);min-height:43px}.notice{background:#fff4d4;padding:10px;border-radius:12px;margin:8px 0}.error{color:var(--danger);margin-top:8px}.total{font-size:26px;font-weight:800;overflow-wrap:anywhere}.card+.card{margin-top:10px}@media(max-width:370px){header,main{padding-left:13px;padding-right:13px}.hero{padding:16px}.head{flex-wrap:wrap}}@media(min-width:640px){nav button{font-size:13px}.hero{padding:29px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><i aria-hidden="true">↗</i>Birik</div><div class="period" id="period"></div></header>
+<main id="main"></main>
+<nav aria-label="Ana menü"><div id="tabs"></div></nav>
+<dialog id="dialog" aria-labelledby="dialogTitle"><form id="editor"><div class="head"><h2 id="dialogTitle"></h2><button class="btn alt" type="button" id="close" aria-label="Kapat">×</button></div><div id="fields"></div><p id="error" class="error" role="alert"></p><div class="actions"><button class="btn" id="submit" type="submit">Kaydet</button></div></form></dialog>
+<script>
+'use strict';
+const categories = [
+  ['Konut ve faturalar','Zorunlu',30],['Market','Zorunlu',14],['Ulaşım','Zorunlu',8],
+  ['Sağlık','Zorunlu',5],['Borç ödemeleri','Zorunlu',8],
+  ['Yeme içme','İsteğe bağlı',11],['Alışveriş','İsteğe bağlı',10],['Eğlence ve diğer','İsteğe bağlı',14]
+];
+const pages = [['home','⌂','Özet'],['plan','▤','Bütçe'],['goals','◎','Hedefler'],['save','◇','Birikim'],['guide','☷','Rehber']];
+const key = 'birik-v1';
+const blank = {budgets:{},expenses:[],goals:[],movements:[]};
+const byId = id => document.getElementById(id);
+const date = new Date();
+const month = String(date.getFullYear())+'-'+String(date.getMonth()+1).padStart(2,'0');
+const today = month+'-'+String(date.getDate()).padStart(2,'0');
+const prettyMonth = new Intl.DateTimeFormat('tr-TR',{month:'long',year:'numeric'});
+const money = value => new Intl.NumberFormat('tr-TR',{style:'currency',currency:'TRY',maximumFractionDigits:2}).format(value/100);
+const escape = value => String(value).replace(/[&<>"']/g,char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const sum = (items, get) => items.reduce((total,item)=>total+get(item),0);
+let warning = '';
+let state = blank;
+try {
+  const stored = localStorage.getItem(key);
+  if (stored) state=JSON.parse(stored);
+} catch {
+  warning='Kayıtlar açılamadı. Mevcut kayıtları korumak için bu oturumdaki değişiklikler geçici tutulacak.';
+}
+const temporary = Boolean(warning);
+let tab='home';
+function persist(next) {
+  if (!temporary) {
+    try { localStorage.setItem(key,JSON.stringify(next)); warning=''; }
+    catch { warning='Cihaza kaydedilemedi. Bu oturum kapanınca son değişiklikler kaybolabilir.'; }
+  }
+  state=next;
+  render();
+}
+function snapshot(){
+  const budget=state.budgets[month];
+  const expenses=state.expenses.filter(item=>item.date.startsWith(month+'-'));
+  const spent=sum(expenses,item=>item.amount);
+  const transfers=sum(state.movements.filter(item=>item.date.startsWith(month+'-')),item=>item.amount);
+  const balance=sum(state.movements,item=>item.amount);
+  const allocated=sum(state.goals,item=>item.saved);
+  return {budget,expenses,spent,transfers,balance,available:balance-allocated};
+}
+function button(label,action,style='',id=''){
+  return '<button class="btn '+style+'" data-action="'+action+'" data-id="'+escape(id)+'">'+label+'</button>';
+}
+function progress(value,max){
+  const percent=max ? Math.round(value/max*100) : value>0 ? 100 : 0;
+  return '<div class="track '+(value>max?'over':'')+'" aria-hidden="true"><span style="width:'+Math.min(100,Math.max(0,percent))+'%"></span></div>';
+}
+function heading(title,description){return '<h1>'+title+'</h1><p class="intro">'+description+'</p>';}
+function goalTime(goal, s){
+  const remaining=goal.price-goal.saved;
+  if(remaining<=0) return 'Hedefe ulaştın.';
+  if(!s.budget) return 'Süreyi görmek için aylık bütçeni oluştur.';
+  if(!goal.monthly) return 'Süreyi görmek için aylık hedef payını ekle.';
+  if(!s.budget.target) return 'Bütçende aylık birikim payı belirle.';
+  const months=Math.ceil(remaining/Math.min(s.budget.target,goal.monthly));
+  return 'Yaklaşık '+months.toLocaleString('tr-TR')+' ay · ayda '+money(Math.min(s.budget.target,goal.monthly))+' ayırırsan';
+}
+function expenseRows(expenses){
+  if(!expenses.length) return '<p class="muted">Bu ay henüz harcama eklenmedi.</p>';
+  return [...expenses].reverse().map(item=>'<div class="row"><div><b>'+escape(item.name)+'</b><br><small>'+escape(item.category)+' · '+escape(item.date.split('-').reverse().join('.'))+'</small></div><div class="amount">'+money(item.amount)+'<br>'+button('Düzenle','expense','alt',item.id)+'</div></div>').join('');
+}
+function home(s){
+  const rest=(s.budget?.income||0)-s.spent-s.transfers;
+  return heading('Paranın kontrolü sende','Aylık bütçeni, harcamalarını ve hedeflerini tek yerden takip et.')+
+    '<section class="hero"><small>Bu ay kalan para</small><strong>'+(s.budget?money(rest):'—')+'</strong><div class="summary"><div><small>Aylık gelir</small><b>'+(s.budget?money(s.budget.income):'—')+'</b></div><div><small>Toplam harcama</small><b>'+money(s.spent)+'</b></div></div><p class="sub" style="margin-top:12px">Birikime net aktarım '+money(s.transfers)+'</p></section>'+
+    '<div class="actions">'+button('＋ Harcama ekle','expense')+button(s.budget?'Bütçeyi düzenle':'Bütçeni oluştur','budget','alt')+'</div>'+
+    '<div class="grid"><section class="card"><small>Birikim bakiyesi</small><p class="total">'+money(s.balance)+'</p></section><section class="card"><small>Tamamlanan hedefler</small><p class="total">'+state.goals.filter(goal=>goal.saved>=goal.price).length+' / '+state.goals.length+'</p></section></div>'+
+    '<section class="section"><h2>Son harcamalar</h2><div class="card">'+expenseRows(s.expenses.slice(-3))+'</div></section>';
+}
+function plan(s){
+  let body=heading('Aylık bütçe','Gelirine ve birikim hedefine göre kategori limitlerini belirle.')+button(s.budget?'Bütçeyi düzenle':'Bütçe oluştur','budget');
+  if(s.budget){
+    const b=s.budget;
+    const spendable=b.income-b.target;
+    body+='<div class="grid"><div class="card"><small>Planlanan harcama</small><p class="total">'+money(spendable)+'</p></div><div class="card"><small>Aylık birikim hedefi</small><p class="total">'+money(b.target)+'</p></div></div><section class="section"><h2>Kategori limitleri</h2><div class="card">';
+    const limits=categories.map(([name,,weight])=>b.limits?.[name] ?? Math.floor(spendable*weight/100));
+    const difference=spendable-sum(limits,x=>x);
+    body+='<p class="muted">'+(difference>=0?'Dağıtılmamış bütçe '+money(difference):'Limitler planlanan harcamayı '+money(-difference)+' aşıyor.')+'</p>';
+    body+=categories.map(([name,type],index)=>{
+      const used=sum(s.expenses.filter(item=>item.category===name),item=>item.amount);
+      return '<div class="row"><div style="width:100%"><div class="head"><b>'+name+'</b>'+button('Limit','limit','alt',name)+'</div>'+progress(used,limits[index])+'<small class="'+(used>limits[index]?'negative':'')+'">'+type+' · '+money(used)+' / '+money(limits[index])+'</small></div></div>';
+    }).join('')+'</div></section>';
+  }
+  return body+'<section class="section"><div class="head"><h2>Bu ayın harcamaları</h2>'+button('＋ Ekle','expense')+'</div><div class="card">'+expenseRows(s.expenses)+'</div></section>';
+}
+function goals(s){
+  const planned=sum(state.goals.filter(goal=>goal.saved<goal.price),goal=>goal.monthly);
+  let body=heading('Alışveriş hedefleri','Almak istediğin şeyin fiyatını gir ve hedefe ne kadar sürede ulaşacağını gör.')+button('＋ Hedef ekle','goal');
+  if(s.budget && planned>s.budget.target) body+='<p class="notice">Aktif hedeflerin aylık payı toplam bütçe payını '+money(planned-s.budget.target)+' aşıyor. Tahminler her hedef için ayrı hesaplanır. Hedefleri birlikte yürütmek için aylık paylarını ayarla.</p>';
+  if(!state.goals.length) return body+'<div class="card muted">İlk hedefini ekleyerek başlayabilirsin.</div>';
+  return body+state.goals.map(goal=>'<section class="card"><div class="head"><h2>'+escape(goal.name)+'</h2><b class="amount">'+money(goal.price)+'</b></div>'+progress(goal.saved,goal.price)+'<small>Ayrılan '+money(goal.saved)+' · Kalan '+money(goal.price-goal.saved)+'</small><p class="hint">'+goalTime(goal,s)+'</p><div class="actions">'+(goal.saved<goal.price?button('Birikim ayır','allocate','',goal.id):'')+(goal.saved?button('Birikime iade et','release','alt',goal.id):'')+button('Düzenle','goal','alt',goal.id)+'</div></section>').join('');
+}
+function save(s){
+  const target=s.budget?.target||0;
+  return heading('Birikim hesabı','Birikim ekle, geri çek veya bir hedefe ayır.')+
+    '<section class="hero"><small>Toplam birikim</small><strong>'+money(s.balance)+'</strong><div class="summary"><div><small>Hedeflere ayrılan</small><b>'+money(s.balance-s.available)+'</b></div><div><small>Kullanılabilir</small><b>'+money(s.available)+'</b></div></div></section>'+
+    '<div class="actions">'+button('＋ Birikim ekle','deposit')+button('Geri çek','withdraw','alt')+'</div>'+
+    '<section class="card"><h2>Bu ayki birikim</h2>'+progress(s.transfers,target)+'<p class="muted">'+money(s.transfers)+(target?' / '+money(target):' net aktarım')+'</p></section>'+
+    '<section class="section"><h2>Hesap hareketleri</h2><div class="card">'+(state.movements.length?[...state.movements].reverse().map(item=>'<div class="row"><div><b>'+(item.amount>0?'Birikim eklendi':'Birikim geri çekildi')+'</b><br><small>'+escape(item.date.split('-').reverse().join('.'))+'</small></div><b class="amount">'+(item.amount>0?'+':'')+money(item.amount)+'</b></div>').join(''):'<p class="muted">Henüz hesap hareketi yok.</p>')+'</div></section><p class="hint">Bu hesap, kendi birikim kayıtlarını takip etmek içindir. Buraya girdiğin tutarlar banka hesabındaki parayı hareket ettirmez.</p>';
+}
+function guide(s){
+  const discretionary=sum(s.expenses.filter(item=>categories.some(([name,type])=>item.category===name && type==='İsteğe bağlı')),item=>item.amount);
+  const remaining=s.budget?s.budget.income-s.spent-s.transfers:null;
+  const personal=[];
+  if(!s.budget) personal.push('Aylık gelirini ve birikim hedefini gir. Kategori limitleri ayrıntılı harcama planının başlangıç noktası olur.');
+  else {
+    if(remaining<0) personal.push('Bu ayki harcama ve net aktarımların gelirini '+money(-remaining)+' aştı. Yeni bir harcama planlarken önce zorunlu kalemlere yer aç.');
+    else personal.push('Bu ay bütçende '+money(remaining)+' kaldı. Önce henüz ödenmemiş zorunlu giderlerini bu tutardan düş.');
+    if(s.budget.target>s.transfers) personal.push('Aylık birikim hedefine '+money(s.budget.target-s.transfers)+' kaldı. Kalan zorunlu giderlerini karşıladıktan sonra uygun tutarı ayırabilirsin.');
+  }
+  if(discretionary>0) personal.push('Bu ay isteğe bağlı harcamaların '+money(discretionary)+'. Tekrar etmeyen bir satın alma seçerek gelecek ay için daha düşük bir limit deneyebilirsin.');
+  return heading('Harcama rehberi','Bütçen ve kayıtların değiştikçe kişisel önerilerin de güncellenir.')+
+    '<section class="card"><h2>Sana özel öneriler</h2>'+personal.map(item=>'<p class="hint">'+item+'</p>').join('')+'</section>'+
+    '<section class="section"><h2>Günlük harcama alışkanlıkları</h2><div class="card"><h3>Önce zorunlu giderleri ayır</h3><p class="muted">Kira, fatura ve ulaşımı listele. Geriye kalan tutarı isteğe bağlı harcamalar ve birikim arasında böl.</p></div><div class="card"><h3>Büyük alışverişe bekleme süresi koy</h3><p class="muted">Plansız bir ürün için 24 saat bekle. Almak hâlâ önceliğinse hedeflerine ekle.</p></div><div class="card"><h3>Haftalık kontrol yap</h3><p class="muted">En çok harcadığın kategoriyi belirle ve bir sonraki hafta için ayıracağın tutarı yaz.</p></div><div class="card"><h3>Beklenmedik giderlere yer aç</h3><p class="muted">Gelirine uyan küçük bir tampon belirle ve bunu diğer alışveriş hedeflerinden ayrı takip et.</p></div></section>';
+}
+const views={home,plan,goals,save,guide};
+function render(){
+  byId('period').textContent=prettyMonth.format(date);
+  byId('tabs').innerHTML=pages.map(([id,icon,label])=>'<button data-tab="'+id+'" '+(id===tab?'aria-current="page"':'')+'><span aria-hidden="true">'+icon+'</span>'+label+'</button>').join('');
+  byId('main').innerHTML=(warning?'<p class="notice" role="status">'+warning+'</p>':'')+views[tab](snapshot());
+}
+function input(label,name,value='',type='text',extra=''){
+  return '<label>'+label+'<input name="'+name+'" type="'+type+'" value="'+escape(value)+'" required '+extra+'></label>';
+}
+const number=(label,name,value,min=0,max=999999999)=>input(label,name,value==null?'':value/100,'number','inputmode="decimal" min="'+min+'" max="'+max+'" step="0.01"');
+const idFor=()=>globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36)+Math.random().toString(36).slice(2);
+let commit;
+function editor(action,id){
+  const s=snapshot(), b=s.budget;
+  const goal=state.goals.find(item=>item.id===id);
+  const expense=state.expenses.find(item=>item.id===id);
+  let title, fields;
+  const categoryList='<label>Kategori<select name="category">'+categories.map(([name])=>'<option '+(name===expense?.category?'selected':'')+'>'+name+'</option>').join('')+'</select></label>';
+  if(action==='budget'){
+    title='Aylık bütçe';
+    fields=number('Aylık net gelir (₺)','income',b?.income,.01)+number('Aylık birikim hedefi (₺)','target',b?.target??0);
+    commit=({income,target})=>{
+      if(cents(target)>cents(income)) throw Error('Birikim hedefi aylık gelirden yüksek olamaz.');
+      return {...state,budgets:{...state.budgets,[month]:{income:cents(income),target:cents(target),limits:b?.limits??{}}}};
+    };
+  }else if(action==='limit' && b){
+    const category=categories.find(([name])=>name===id);
+    title=id+' limiti'; fields=number('Aylık limit (₺)','limit',b.limits?.[id]??Math.floor((b.income-b.target)*category[2]/100));
+    commit=({limit})=>({...state,budgets:{...state.budgets,[month]:{...b,limits:{...b.limits,[id]:cents(limit)}}}});
+  }else if(action==='expense'){
+    title=expense?'Harcamayı düzenle':'Harcama ekle';
+    fields=input('Harcama adı','name',expense?.name,'text','maxlength="70"')+number('Tutar (₺)','amount',expense?.amount,.01)+categoryList+input('Tarih','date',expense?.date??today,'date','min="'+month+'-01" max="'+today+'"');
+    if(expense) fields+='<div class="actions">'+button('Harcamayı sil','deleteExpense','del',expense.id).replace('<button','<button type="button"')+'</div>';
+    commit=data=>{
+      const item={id:expense?.id??idFor(),name:validName(data.name),amount:cents(data.amount),category:data.category,date:data.date};
+      return {...state,expenses:expense?state.expenses.map(previous=>previous.id===id?item:previous):[...state.expenses,item]};
+    };
+  }else if(action==='goal'){
+    title=goal?'Hedefi düzenle':'Alışveriş hedefi ekle';
+    fields=input('Almak istediğin şey','name',goal?.name,'text','maxlength="70"')+number('Hedef fiyatı (₺)','price',goal?.price,.01)+number('Bu hedefe aylık ayıracağın tutar (₺)','monthly',goal?.monthly??0);
+    if(goal) fields+='<div class="actions">'+button('Hedefi sil','deleteGoal','del',goal.id).replace('<button','<button type="button"')+'</div>';
+    commit=data=>{
+      if(cents(data.price)<(goal?.saved??0)) throw Error('Yeni fiyat ayrılmış birikimden düşük olamaz. Önce fazla tutarı iade et.');
+      const item={id:goal?.id??idFor(),name:validName(data.name),price:cents(data.price),monthly:cents(data.monthly),saved:goal?.saved??0};
+      return {...state,goals:goal?state.goals.map(previous=>previous.id===id?item:previous):[...state.goals,item]};
+    };
+  }else if(action==='deposit'||action==='withdraw'){
+    const deposit=action==='deposit';
+    title=deposit?'Birikim ekle':'Birikimden geri çek';
+    fields=(deposit?'':'<p class="muted">Kullanılabilir '+money(s.available)+'</p>')+number('Tutar (₺)','amount',null,.01);
+    commit=({amount})=>{
+      const value=cents(amount);
+      if(!deposit && value>s.available) throw Error('Kullanılabilir birikim bu işlem için yetersiz.');
+      return {...state,movements:[...state.movements,{date:today,amount:deposit?value:-value}]};
+    };
+  }else if(goal && (action==='allocate'||action==='release')){
+    const adding=action==='allocate';
+    const maximum=adding?Math.min(s.available,goal.price-goal.saved):goal.saved;
+    title=adding?'Hedefe birikim ayır':'Birikime iade et';
+    fields='<p class="muted">'+escape(goal.name)+' · En fazla '+money(maximum)+'</p>'+(maximum?number('Tutar (₺)','amount',null,.01):'<p class="hint">Önce Birikim sekmesinden birikim ekle.</p>');
+    commit=({amount})=>{
+      const value=cents(amount);
+      if(!value||value>maximum) throw Error('En fazla '+money(maximum)+' girebilirsin.');
+      return {...state,goals:state.goals.map(item=>item.id===id?{...item,saved:item.saved+(adding?value:-value)}:item)};
+    };
+  }else return;
+  byId('dialogTitle').textContent=title;
+  byId('fields').innerHTML=fields;
+  byId('error').textContent='';
+  byId('submit').hidden=!byId('fields').querySelector('input');
+  byId('dialog').showModal();
+}
+const cents=value=>Math.round(Number(value)*100);
+function validName(value){
+  const name=value.trim();
+  if(!name) throw Error('Lütfen bir ad gir.');
+  return name;
+}
+byId('close').onclick=()=>byId('dialog').close();
+byId('editor').addEventListener('submit',event=>{
+  event.preventDefault();
+  try {
+    const next=commit(Object.fromEntries(new FormData(event.currentTarget)));
+    byId('dialog').close();
+    persist(next);
+  } catch(error){byId('error').textContent=error.message;}
+});
+document.addEventListener('click',event=>{
+  const tabButton=event.target.closest('[data-tab]');
+  const command=event.target.closest('[data-action]');
+  if(tabButton){
+    tab=tabButton.dataset.tab; render(); window.scrollTo(0,0);
+    byId('tabs').querySelector('[aria-current]').focus({preventScroll:true});
+  }
+  if(!command) return;
+  const {action,id}=command.dataset;
+  if(action==='deleteExpense'||action==='deleteGoal'){
+    const goal=action==='deleteGoal';
+    if(window.confirm(goal?'Hedef silinsin mi? Ayrılmış tutar kullanılabilir birikime döner.':'Harcama kaydı silinsin mi?')){
+      const list=goal?'goals':'expenses';
+      byId('dialog').close(); persist({...state,[list]:state[list].filter(item=>item.id!==id)});
+    }
+    return;
+  }
+  editor(action,id);
+});
+render();
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
+

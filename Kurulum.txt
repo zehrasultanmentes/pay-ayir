@@ -1,0 +1,15 @@
+﻿Birik
+=====
+
+Telefonda ana ekrana eklemek için arşivin içeriğini bir HTTPS statik web
+sunucusuna yükleyin. Telefonda siteyi açın ve tarayıcı menüsünden
+'Ana Ekrana Ekle' veya 'Uygulamayı yükle' seçeneğini kullanın.
+İlk çevrimiçi ziyaretten sonra ana ekranlar çevrimdışı da açılabilir.
+
+Bilgisayarda yerel deneme:
+    python -m http.server 8000
+    http://localhost:8000 adresini açın.
+
+Kayıtlar tarayıcının yerel depolamasındaki site adresine bağlıdır.
+Tarayıcı verilerini silmek kayıtları siler. Birikim hesabı elle tutulan
+bir kayıttır. Hedef tahminleri fiyat ve aylık pay sabit varsayılarak yapılır.
